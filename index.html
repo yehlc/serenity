@@ -657,7 +657,7 @@ function checkGasDeployment() {
 }
 
 /* 【修改5】清蒸臭豆腐 index=6；【修29】松露蘿蔔糕(index=21)欄位已搬到Sheet最後(AC)，
-   跟這裡的menuItems順序完全對齊，index 0-21 → Sheet H-AC 欄，1:1直接對應，
+   跟這裡的menuItems順序完全對齊，index 0-23 → Sheet H-AE 欄(【修42】含鷹嘴豆油飯/金沙油飯)，1:1直接對應，
    不再需要任何轉換。 */
 const menuItems = [
     // 【修1】lactoOvo: true 表「奶蛋素」(其他預設純素)
@@ -679,10 +679,12 @@ const menuItems = [
     {name:"祥和素油雞",price:640,  lactoOvo:true }, // 15
     {name:"松露油飯",  price:380                  }, // 16
     {name:"椒麻油飯",  price:300,  lactoOvo:true }, // 17
-    {name:"炒炊粉",    price:180                  }, // 18
-    {name:"原味蘿蔔糕",price:200                  }, // 19
-    {name:"酥香蘿蔔糕",price:280,  lactoOvo:true }, // 20
-    {name:"松露蘿蔔糕",price:380                  }  // 21 ← 新菜色,對應 Sheet X 欄
+    {name:"鷹嘴豆油飯",price:300                  }, // 18 ← 【修42】新菜色(純素)，Sheet Z 欄
+    {name:"金沙油飯",  price:320,  lactoOvo:true }, // 19 ← 【修42】新菜色(奶蛋素)，Sheet AA 欄
+    {name:"炒炊粉",    price:180                  }, // 20
+    {name:"原味蘿蔔糕",price:200                  }, // 21
+    {name:"酥香蘿蔔糕",price:280,  lactoOvo:true }, // 22
+    {name:"松露蘿蔔糕",price:380                  }  // 23
 ];
 
 /* 【修改4】各日期對應可選取貨時間
