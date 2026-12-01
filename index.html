@@ -149,6 +149,12 @@
     color: #2e7d32;
     border: 1px solid #81c784;
 }
+/* 【修47】冷凍品標籤 */
+.vegan-tag.frozen {
+    background: #e3f2fd;
+    color: #1565c0;
+    border: 1px solid #64b5f6;
+}
 /* 注意事項橫幅 */
 .notice-banner {
     margin: 10px;
@@ -384,6 +390,8 @@ select.date-locked {
             <span class="vegan-tag lacto-ovo">奶蛋素</span> 含奶或蛋
             　
             <span class="vegan-tag pure-vegan">純素</span> 全植物性
+            　
+            <span class="vegan-tag frozen">❄️冷凍品</span> 冷凍商品
         </div>
     </div>
 </div>
@@ -661,6 +669,7 @@ function checkGasDeployment() {
    不再需要任何轉換。 */
 const menuItems = [
     // 【修1】lactoOvo: true 表「奶蛋素」(其他預設純素)
+    // 【修47】frozen: true 表「冷凍品」，菜單與確認頁會顯示 ❄️冷凍品 標籤
     {name:"祥和拼盤",  price:800,  lactoOvo:true },  // 0
     {name:"佛跳牆",    price:1380                 }, // 1
     {name:"肉骨茶鍋",  price:1380                 }, // 2
@@ -677,14 +686,14 @@ const menuItems = [
     {name:"麻油素腰花",price:760                  }, // 13
     {name:"蓉城口水雞",price:760,  lactoOvo:true }, // 14
     {name:"祥和素油雞",price:640,  lactoOvo:true }, // 15
-    {name:"松露油飯",  price:380                  }, // 16
-    {name:"椒麻油飯",  price:300,  lactoOvo:true }, // 17
-    {name:"鷹嘴豆油飯",price:300                  }, // 18 ← 【修42】新菜色(純素)，Sheet Z 欄
-    {name:"金沙油飯",  price:320,  lactoOvo:true }, // 19 ← 【修42】新菜色(奶蛋素)，Sheet AA 欄
-    {name:"炒炊粉",    price:180                  }, // 20
-    {name:"原味蘿蔔糕",price:200                  }, // 21
-    {name:"酥香蘿蔔糕",price:280,  lactoOvo:true }, // 22
-    {name:"松露蘿蔔糕",price:380                  }  // 23
+    {name:"松露油飯",  price:380, frozen:true }, // 16
+    {name:"椒麻油飯",  price:300,  lactoOvo:true, frozen:true }, // 17
+    {name:"鷹嘴豆油飯",price:300, frozen:true }, // 18 ← 【修42】新菜色(純素)，Sheet Z 欄
+    {name:"金沙油飯",  price:320,  lactoOvo:true, frozen:true }, // 19 ← 【修42】新菜色(奶蛋素)，Sheet AA 欄
+    {name:"炒炊粉",    price:180, frozen:true }, // 20
+    {name:"原味蘿蔔糕",price:200, frozen:true }, // 21
+    {name:"酥香蘿蔔糕",price:280,  lactoOvo:true, frozen:true }, // 22
+    {name:"松露蘿蔔糕",price:380, frozen:true }  // 23
 ];
 
 /* 【修改4】各日期對應可選取貨時間
@@ -944,9 +953,10 @@ function renderMenu() {
         </div>`;
 
         // 【修1】奶蛋素標籤
-        const veganTag = item.lactoOvo
+        const veganTag = (item.lactoOvo
             ? `<span class="vegan-tag lacto-ovo">奶蛋素</span>`
-            : `<span class="vegan-tag pure-vegan">純素</span>`;
+            : `<span class="vegan-tag pure-vegan">純素</span>`)
+            + (item.frozen ? `<span class="vegan-tag frozen">❄️冷凍品</span>` : '');   // 【修47】
 
         // 【需求3】取貨日限定提示(例:素杏鮑牛腩煲限 2/5 除夕)
         let dateTag = '';
@@ -1568,6 +1578,7 @@ function showCartReview(payload) {
                         <div class="cart-review-item-name">
                             ${item.name}
                             <span class="cart-review-item-vegan ${veganClass}">${veganLabel}</span>
+                            ${item.frozen ? '<span class="vegan-tag frozen">❄️冷凍品</span>' : ''}
                         </div>
                         ${spiceNote}
                         <div class="cart-review-item-price">NT$ ${item.price} / 份 = NT$ ${subtotal}</div>
