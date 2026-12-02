@@ -1147,8 +1147,10 @@ function submitPosOrder() {
     else if (posPayMode === 'deposit') {
         depAmt = parseInt(document.getElementById('depositAmt').value) || 0;
         if (depAmt <= 0) { alert('請輸入訂金金額！'); return; }
-        if (depAmt >= total) { alert('訂金不可大於等於總金額，全付請選「全額付清」！'); return; }
-        payStatus = '付訂金';
+        if (depAmt > total) { alert('訂金不可大於總金額！'); return; }
+        // 【修50】訂金剛好等於全額 → 直接當全額付清
+        if (depAmt === total) { payStatus = '付清'; }
+        else payStatus = '付訂金';
     }
 
     const spiceNote = qty[6] > 0 ? `清蒸臭豆腐：${stinkTofuSpice}` : '';
@@ -1886,7 +1888,8 @@ async function submitPayStatusChange() {
     if (_payMode === '付訂金') {
         depAmt = parseInt(document.getElementById('payDepositInput').value) || 0;
         if (depAmt <= 0) { alert('請輸入收取的訂金金額！'); return; }
-        if (depAmt >= _payOrder.total) { alert('訂金不能大於或等於總金額，如已全額付清請選「全額付清」。'); return; }
+        if (depAmt > _payOrder.total) { alert('訂金不能大於總金額。'); return; }
+        // 【修50】訂金剛好等於全額 → 後端會自動改成付清
     }
     const btn = document.querySelector('#payStatusModal .submit-btn');
     btn.disabled = true; btn.innerText = '更新中...';
