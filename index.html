@@ -1090,14 +1090,16 @@ function calcTotal() {
     if (isEditMode || !isPosMode) {
         cartBar.classList.toggle('disabled', total <= 0);
     }
-    // 【修53】POS 從表單返回改數量時，底部顯示「繼續填寫訂單資料」，改完一鍵回去
+    // 【修54】POS 門市模式：選了餐點就在底部顯示合計，跟 LINE 顧客端一樣，
+    //   店員不用點進「新增」才知道總額；點底部條直接進入填寫訂單資料。
+    //   【修53】從表單返回改數量時，按鈕文字改成「繼續填寫訂單資料」。
     if (isPosMode && !isEditMode) {
-        const resume = posResumePending && total > 0;
-        cartBar.classList.toggle('show', resume);
+        const hasItems = total > 0;
+        cartBar.classList.toggle('show', hasItems);
         cartBar.classList.remove('disabled');
-        if (resume) {
+        if (hasItems) {
             cartBar.onclick = openPosModal;
-            document.getElementById('cartBtnText').innerText = '繼續填寫訂單資料 ➔';
+            document.getElementById('cartBtnText').innerText = posResumePending ? '繼續填寫訂單資料 ➔' : '填寫訂單資料 ➔';
         }
     }
 }
