@@ -1848,11 +1848,16 @@ function handlePrintOrder(orderJson) {
 }
 
 function resetMenuState(){qty=new Array(menuItems.length).fill(0);renderMenu();calcTotal();}
+// 【修56】整筆清空：餐點數量 + 顧客資料 + 付款方式/訂金，避免下一位客人看到前一位的資料
 function resetPosForm(){
     posResumePending = false;
-    ['posCustName','posCustPhone'].forEach(id=>document.getElementById(id).value='');
+    _pendingSubmitPayload = null;
+    ['posCustName','posCustPhone','depositAmt'].forEach(id=>{ const el=document.getElementById(id); if (el) el.value=''; });
     document.getElementById('posPickupDate').value='';
     document.getElementById('posPickupTime').innerHTML='<option value="">請先選擇日期</option>';
+    const bsel = document.getElementById('posBranchSelect');
+    if (bsel && !POS_BRANCH_FILTER) bsel.value = '';
+    selPay('none');
     resetMenuState();
 }
 
@@ -1861,9 +1866,8 @@ function resetPosForm(){
 function closePosModalAndClear(){
     // 【修53】按 × 會清空整筆訂單，先確認，避免店員其實只是想回去改數量
     if (total > 0 && !confirm('要取消這筆訂單，並清空已選的餐點嗎？\n\n只是要修改數量，請按「← 返回修改餐點」。')) return;
-    posResumePending = false;
     closeModal('posModal');
-    if (total > 0) resetMenuState();
+    resetPosForm();   // 【修56】取消這筆訂單 → 顧客資料一起清空
 }
 
 // 【修53】返回餐點頁修改數量：不清空購物車，已填的姓名、電話、日期、付款方式都保留。
@@ -1877,9 +1881,8 @@ function backToPosMenu(){
 
 // 【修21】店員手動清空購物車(選單上的數量)，不用等提交訂單才會重設
 function clearPosCart(){
-    if (total > 0 && !confirm('確定要清空目前選擇的餐點數量嗎？')) return;
-    posResumePending = false;
-    resetMenuState();
+    if (total > 0 && !confirm('確定要清空這筆訂單嗎？\n（餐點數量和已填的顧客資料都會清除）')) return;
+    resetPosForm();   // 【修56】清空 = 餐點 + 顧客資料一起清，換下一位客人
 }
 
 // 【修21】平板切到背景(切換App/回主畫面)超過10秒再切回來，自動清空購物車。
@@ -1894,8 +1897,7 @@ document.addEventListener('visibilitychange', function() {
         _posHiddenAt = Date.now();
     } else if (document.visibilityState === 'visible') {
         if (_posHiddenAt && (Date.now() - _posHiddenAt > 10000) && !isEditMode) {
-            posResumePending = false;
-            resetMenuState();
+            resetPosForm();   // 【修56】久未使用自動清空時，顧客資料也一起清
         }
         _posHiddenAt = null;
     }
