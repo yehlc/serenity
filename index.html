@@ -71,6 +71,12 @@
         #depositInputWrap input{width:100%;padding:10px;font-size:1em;border:1px solid #ccc;border-radius:8px;box-sizing:border-box;}
         .btn-split-row{display:flex;gap:8px;margin-top:10px;}
         .btn-split-row .submit-btn{margin-top:0;font-size:1em;padding:13px 8px;}
+        /* 【修53】POS「返回修改餐點」 */
+        .back-btn{display:inline-flex;align-items:center;gap:4px;padding:8px 14px;border:1.5px solid #1565c0;border-radius:20px;background:#e3f2fd;color:#1565c0;font-size:.95em;font-weight:bold;cursor:pointer;white-space:nowrap;}
+        .back-btn:active{background:#1565c0;color:#fff;}
+        .btn-split-row .submit-btn.back{flex:0 0 38%;background:#fff;color:#1565c0;border:2px solid #1565c0;}
+        .btn-split-row .submit-btn.back + .submit-btn{flex:1;}
+        .pos-modal-head-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
 
 
         .payment-section{background:#fff8e1;border:1px solid #ffd54f;border-radius:10px;padding:15px;margin-bottom:15px;}
@@ -544,8 +550,11 @@ select.date-locked {
 <div class="modal-overlay" id="posModal">
     <div class="modal-content">
         <div class="modal-header">
-            <h3>🖥️ 門市現場建立訂單</h3>
-            <button class="close-btn" onclick="closePosModalAndClear()">×</button>
+            <div class="pos-modal-head-left">
+                <button type="button" class="back-btn" onclick="backToPosMenu()">← 返回修改餐點</button>
+                <h3>🖥️ 門市現場建立訂單</h3>
+            </div>
+            <button class="close-btn" onclick="closePosModalAndClear()" aria-label="取消這筆訂單">×</button>
         </div>
         <div class="form-group">
             <label>取貨門市 <span id="posBranchRequired" style="color:red;display:none">*</span></label>
@@ -599,6 +608,7 @@ select.date-locked {
             <div class="tot" id="summaryTotal"></div>
         </div>
         <div class="btn-split-row">
+            <button type="button" class="submit-btn back" onclick="backToPosMenu()">← 返回修改餐點</button>
             <button class="submit-btn green" id="posSubmitBtn" onclick="submitPosOrder()">✅ 建立訂單</button>
         </div>
     </div>
@@ -737,6 +747,7 @@ function loadStockStatus() {
 const PRINTER_URL = 'https://172.18.0.127/StarWebPRNT/SendMessage';
 const PRINTER_TIMEOUT_MS = 8000;
 let isPosMode = false, isEditMode = false;
+let posResumePending = false;   // 【修53】POS 返回修改餐點中
 let currentEditOrder = null;
 let allOrders = [];
 
@@ -1079,6 +1090,16 @@ function calcTotal() {
     if (isEditMode || !isPosMode) {
         cartBar.classList.toggle('disabled', total <= 0);
     }
+    // 【修53】POS 從表單返回改數量時，底部顯示「繼續填寫訂單資料」，改完一鍵回去
+    if (isPosMode && !isEditMode) {
+        const resume = posResumePending && total > 0;
+        cartBar.classList.toggle('show', resume);
+        cartBar.classList.remove('disabled');
+        if (resume) {
+            cartBar.onclick = openPosModal;
+            document.getElementById('cartBtnText').innerText = '繼續填寫訂單資料 ➔';
+        }
+    }
 }
 
 // ══════════════════════════════════════════════════════════
@@ -1106,7 +1127,11 @@ function openPosModal() {
         return;
     }
     if (total <= 0) { alert('餐點數量全為 0，請先選擇餐點！'); return; }
-    selPay('none');
+    // 【修53】從「返回修改餐點」回來：保留已填的付款方式與顧客資料
+    if (posResumePending) selPay(posPayMode || 'none');
+    else selPay('none');
+    posResumePending = false;
+    calcTotal();
     updatePosSummary();
 
     // ★ 動態設定取貨門市欄位
@@ -1806,6 +1831,7 @@ function handlePrintOrder(orderJson) {
 
 function resetMenuState(){qty=new Array(menuItems.length).fill(0);renderMenu();calcTotal();}
 function resetPosForm(){
+    posResumePending = false;
     ['posCustName','posCustPhone'].forEach(id=>document.getElementById(id).value='');
     document.getElementById('posPickupDate').value='';
     document.getElementById('posPickupTime').innerHTML='<option value="">請先選擇日期</option>';
@@ -1815,13 +1841,26 @@ function resetPosForm(){
 // 【修22】關掉「門市現場建立訂單」視窗時直接清空購物車——按X就是不想繼續這筆訂單了，
 // 比等切到背景10秒才自動清空更直覺，店員自己按取消的意圖很明確，不用額外確認。
 function closePosModalAndClear(){
+    // 【修53】按 × 會清空整筆訂單，先確認，避免店員其實只是想回去改數量
+    if (total > 0 && !confirm('要取消這筆訂單，並清空已選的餐點嗎？\n\n只是要修改數量，請按「← 返回修改餐點」。')) return;
+    posResumePending = false;
     closeModal('posModal');
     if (total > 0) resetMenuState();
+}
+
+// 【修53】返回餐點頁修改數量：不清空購物車，已填的姓名、電話、日期、付款方式都保留。
+//   改好後點下方「繼續填寫訂單資料」(或右上「新增」)回到原本的表單。
+function backToPosMenu(){
+    closeModal('posModal');
+    posResumePending = true;
+    calcTotal();
+    window.scrollTo({top: 0, behavior: 'smooth'});
 }
 
 // 【修21】店員手動清空購物車(選單上的數量)，不用等提交訂單才會重設
 function clearPosCart(){
     if (total > 0 && !confirm('確定要清空目前選擇的餐點數量嗎？')) return;
+    posResumePending = false;
     resetMenuState();
 }
 
@@ -1837,6 +1876,7 @@ document.addEventListener('visibilitychange', function() {
         _posHiddenAt = Date.now();
     } else if (document.visibilityState === 'visible') {
         if (_posHiddenAt && (Date.now() - _posHiddenAt > 10000) && !isEditMode) {
+            posResumePending = false;
             resetMenuState();
         }
         _posHiddenAt = null;
