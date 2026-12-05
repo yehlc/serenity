@@ -374,7 +374,6 @@ select.date-locked {
     <div class="header-title" id="headerTitle">祥和蔬食料理 - 年菜預購</div>
     <div class="header-actions" id="headerActions">
         <button class="hdr-btn" style="background:#555;" onclick="clearPosCart()">🗑️ 清空</button>
-        <button class="hdr-btn orange" id="newOrderBtn" onclick="openPosModal()">🖥️ 新增</button>
         <button class="hdr-btn blue" onclick="openSearchModal()">📋 訂單</button>
     </div>
 </div>
@@ -493,10 +492,10 @@ select.date-locked {
 <div class="modal-overlay" id="cartReviewModal">
     <div class="modal-content">
         <div class="modal-header">
-            <h3>📋 確認您的訂單</h3>
+            <h3 id="cartReviewTitle">📋 確認您的訂單</h3>
             <button class="close-btn" onclick="backToOrderForm()">×</button>
         </div>
-        <div class="review-intro">請確認以下訂單資訊與餐點。<br>如需修改請點下方「重新修改」回到填寫頁面。</div>
+        <div class="review-intro" id="cartReviewIntro">請確認以下訂單資訊與餐點。<br>如需修改請點下方「重新修改」回到填寫頁面。</div>
         <div id="cartReviewList" class="cart-review-list"></div>
         <div class="cart-review-total" id="cartReviewTotal">合計: NT$ 0</div>
         <div class="cart-review-actions">
@@ -609,7 +608,7 @@ select.date-locked {
         </div>
         <div class="btn-split-row">
             <button type="button" class="submit-btn back" onclick="backToPosMenu()">← 返回修改餐點</button>
-            <button class="submit-btn green" id="posSubmitBtn" onclick="submitPosOrder()">✅ 建立訂單</button>
+            <button class="submit-btn green" id="posSubmitBtn" onclick="submitPosOrder()">下一步：確認訂單 ➔</button>
         </div>
     </div>
 </div>
@@ -1182,11 +1181,8 @@ function submitPosOrder() {
 
     const spiceNote = qty[6] > 0 ? `清蒸臭豆腐：${stinkTofuSpice}` : '';
 
-    const _sbtn = document.getElementById('posSubmitBtn');
-    if (_sbtn) _sbtn.disabled = true;
-    setBtnState('posSubmitBtn', '建立中...', true);
-
-    postGasFireAndForget({
+    // 【修55】先跳出訂單明細讓店員和顧客一起核對，按「確認送出」才真正建立
+    showCartReview({
         userId: 'POS_STORE',
         action: 'new',
         orderId: null,
@@ -1196,20 +1192,14 @@ function submitPosOrder() {
         date: date,
         time: time,
         totalAmount: total,
-        items_qty_array: qty,
+        items_qty_array: qty.slice(),
         source: 'POS',
         payStatus: payStatus,
         depositAmount: depAmt,
         spiceNote: spiceNote,
         smsNotify: true
-    });
-
-    // 【修12】訂單建立不會再自動觸發列印。要印單據請到「訂單管理」列表，
-    // 對這筆訂單按「🖨️ 列印」，或用「🖨️ 列印全部訂單」一次印多筆。
-    closeModal('posModal');
-    resetPosForm();
-    setBtnState('posSubmitBtn', '✅ 建立訂單', false);
-    if (_sbtn) _sbtn.disabled = false;
+    }, { mode: 'pos' });
+    // 【修12】訂單建立不會自動列印，要印單據請到「訂單管理」按「🖨️ 列印」。
 }
 
 // ══════════════════════════════════════════════════════════
@@ -1571,22 +1561,39 @@ let _pendingSubmitPayload = null;
  *   - 顧客可選「確認送出」→ confirmCartReview() → 真正發送訂單
  *   - 顧客可選「重新修改」→ 關閉 modal,回到「填寫資訊」表單(欄位/菜單/qty 全保留)
  */
-function showCartReview(payload) {
+let _reviewMode = 'liff';   // 【修55】'liff' 顧客端 / 'pos' 門市現場
+function showCartReview(payload, opts) {
+    opts = opts || {};
+    _reviewMode = opts.mode === 'pos' ? 'pos' : 'liff';
+    const isPos = _reviewMode === 'pos';
     _pendingSubmitPayload = payload;  // 暫存待送出資料
     // 【需求2】關閉填寫資訊 modal,只顯示確認 modal
-    closeModal('orderModal');
+    closeModal(isPos ? 'posModal' : 'orderModal');
+    document.getElementById('cartReviewTitle').textContent = isPos ? '📋 請與顧客確認訂單' : '📋 確認您的訂單';
+    document.getElementById('cartReviewIntro').innerHTML = isPos
+        ? '請和顧客一起核對以下資料與餐點，確認無誤再按「確認送出」。<br>需要修改請按「重新修改」回到填寫頁面。'
+        : '請確認以下訂單資訊與餐點。<br>如需修改請點下方「重新修改」回到填寫頁面。';
     const list = document.getElementById('cartReviewList');
     const items = [];
 
     // 1. 訂單基本資訊(姓名、電話、取貨日期等)放最上面
-    const dateOpt = document.querySelector(`#pickupDate option[value="${payload.date}"]`);
+    const dateOpt = document.querySelector(`#${isPos ? 'posPickupDate' : 'pickupDate'} option[value="${payload.date}"]`);
     const dateLabel = dateOpt ? dateOpt.textContent.trim() : payload.date;
+    // 【修55】POS 另外顯示取貨門市與現場付款方式
+    let posExtra = '';
+    if (isPos) {
+        let payLabel = '尚未付款';
+        if (payload.payStatus === '付清') payLabel = '全額付清 NT$ ' + payload.totalAmount;
+        else if (payload.payStatus === '付訂金') payLabel = '付訂金 NT$ ' + payload.depositAmount + '（尚欠 NT$ ' + (payload.totalAmount - payload.depositAmount) + '）';
+        posExtra = `<div><b>🏪 取貨門市:</b> ${payload.branch}</div><div><b>💰 付款方式:</b> ${payLabel}</div>`;
+    }
     items.push(`
         <div class="cart-review-info">
             <div><b>📌 訂購人:</b> ${payload.name}</div>
             <div><b>📞 電話:</b> ${payload.phone}</div>
             <div><b>📅 取貨日期:</b> ${dateLabel}</div>
             <div><b>⏰ 取貨時間:</b> ${payload.time}</div>
+            ${posExtra}
         </div>
         <div class="cart-review-divider">──── 訂購餐點 ────</div>
     `);
@@ -1635,6 +1642,13 @@ function confirmCartReview() {
     // 【需求2 重點】一旦進到這裡就立刻清空 _pendingSubmitPayload,避免使用者短時間重複按
     _pendingSubmitPayload = null;
     closeModal('cartReviewModal');
+    // 【修55】門市現場訂單：確認後才真正建立
+    if (_reviewMode === 'pos') {
+        closeModal('posModal');
+        postGasFireAndForget(payload);
+        resetPosForm();
+        return;
+    }
     closeModal('orderModal');  // 雙保險:確保填寫 modal 也是關的
 
     setBtnState('submitBtn','訂單傳送中...',true);
@@ -1659,7 +1673,9 @@ function confirmCartReview() {
  */
 function backToOrderForm() {
     closeModal('cartReviewModal');
-    document.getElementById('orderModal').style.display='flex';
+    _pendingSubmitPayload = null;
+    // 【修55】門市現場：回到門市的填寫表單(資料都保留)
+    document.getElementById(_reviewMode === 'pos' ? 'posModal' : 'orderModal').style.display='flex';
     setTimeout(refreshDateLock, 50);
 }
 
