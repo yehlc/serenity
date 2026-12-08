@@ -106,6 +106,10 @@
         .order-card-amount{font-size:.88em;color:#444;margin-top:5px;}
         .order-card-actions{display:flex;gap:6px;margin-top:8px;}
         .btn-edit{flex:1;padding:8px;background:#1565c0;color:#fff;border:none;border-radius:6px;font-weight:bold;cursor:pointer;font-size:.88em;}
+        /* 【修58】已開發票註記 */
+        .btn-invoice{flex:1;padding:8px 4px;border:1.5px solid #6a1b9a;border-radius:6px;background:#fff;color:#6a1b9a;font-weight:bold;cursor:pointer;font-size:.88em;}
+        .btn-invoice.on{background:#6a1b9a;color:#fff;}
+        .invoice-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:10px;background:#f3e5f5;color:#6a1b9a;border:1px solid #ce93d8;font-size:.8em;font-weight:bold;vertical-align:middle;}
         .btn-hide{flex:1;padding:8px;background:#fff;color:#c62828;border:1.5px solid #c62828;border-radius:6px;font-weight:bold;cursor:pointer;font-size:.88em;}
         .status-tag{font-weight:bold;font-size:.82em;padding:2px 7px;border-radius:8px;white-space:nowrap;}
 
@@ -1429,15 +1433,36 @@ function renderOrderList(orders) {
                 </div>
                 <span class="status-tag" style="color:${color};border:1px solid ${color};background:${color}1a;">${o.status}</span>
             </div>
-            <div class="order-card-amount">💰 總額：NT$ ${o.total}${paidInfo}</div>
+            <div class="order-card-amount">💰 總額：NT$ ${o.total}${paidInfo}${o.invoice ? `<span class="invoice-tag">🧾 ${escHtml(o.invoice)}</span>` : ''}</div>
             <div class="order-card-actions">
                 ${editBtn}
                 <button class="btn-pay" onclick='openPayStatusModal(${oJson})'>💰 付款</button>
                 <button class="btn-print" data-print-btn="${o.orderId}" onclick='handlePrintOrder(${JSON.stringify(o).replace(/'/g,"&#39;")})'>🖨️ 列印</button>
+                <button class="btn-invoice${o.invoice ? ' on' : ''}" data-invoice-btn="${o.orderId}" onclick="toggleInvoice('${o.orderId}')">${o.invoice ? '🧾 已開發票' : '🧾 開發票'}</button>
                 <button class="btn-hide" onclick="confirmHideOrder('${o.orderId}','${escHtml(o.name)}')">🗑 隱藏</button>
             </div>
         </div>`;
     }).join('');
+}
+
+// 【修58】切換「已開發票」註記(只做紀錄，不列印)
+async function toggleInvoice(orderId) {
+    const o = (allOrders || []).find(x => x.orderId === orderId);
+    if (!o) return;
+    const turnOn = !o.invoice;
+    if (!turnOn && !confirm('要取消訂單 ' + orderId + ' 的「已開發票」註記嗎？')) return;
+    const btn = document.querySelector(`button[data-invoice-btn="${orderId}"]`);
+    if (btn) { btn.disabled = true; btn.innerText = '儲存中...'; }
+    try {
+        const r = await fetch(WORKER_API_URL + 'posInvoice=' + encodeURIComponent(orderId) + '&value=' + (turnOn ? 1 : 0) + '&_=' + Date.now());
+        const d = await r.json();
+        if (!d.ok) throw new Error(d.message || '儲存失敗');
+        o.invoice = d.invoice || '';
+        doSearch();   // 依目前的搜尋條件重畫列表
+    } catch (e) {
+        alert('發票註記儲存失敗，請再試一次。\n' + e.message);
+        if (btn) { btn.disabled = false; btn.innerText = o.invoice ? '🧾 已開發票' : '🧾 開發票'; }
+    }
 }
 
 // ── 編輯第一步：載入數量回菜單
