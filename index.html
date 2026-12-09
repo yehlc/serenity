@@ -1689,7 +1689,7 @@ function exitEditMode() {
 // ── 隱藏訂單
 // 【修61】隱藏訂單：改走 Worker 並確認伺服器真的有寫入成功，失敗會明確提示
 async function confirmHideOrder(orderId,name) {
-    if (!confirm(`確定要隱藏訂單 #${orderId}（${name}）嗎？\n\n・訂單會從列表消失，不計入剩餘份數與業績\n・訂單編號保留不重排\n・如需復原，可在 Google Sheet 把 G 欄狀態改回原本的狀態`)) return;
+    if (!confirm(`確定要隱藏訂單 #${orderId}（${name}）嗎？\n\n・訂單會從列表消失，Sheet 裡這筆的餐點數量與金額會歸 0\n・訂單編號保留不重排\n・原本的餐點和金額會記在 Sheet 的 AW 修改紀錄欄`)) return;
     const btn = document.querySelector(`button[data-hide-btn="${orderId}"]`);
     if (btn) { btn.disabled = true; btn.innerText = '處理中...'; }
     try {
