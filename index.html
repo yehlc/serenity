@@ -1493,7 +1493,7 @@ function renderOrderList(orders) {
                 <button class="btn-pay" onclick='openPayStatusModal(${oJson})'>💰 付款</button>
                 <button class="btn-print" data-print-btn="${o.orderId}" onclick='handlePrintOrder(${JSON.stringify(o).replace(/'/g,"&#39;")})'>🖨️ 列印</button>
                 <button class="btn-invoice${o.invoice ? ' on' : ''}" data-invoice-btn="${o.orderId}" onclick="toggleInvoice('${o.orderId}')">${o.invoice ? '🧾 已開發票' : '🧾 開發票'}</button>
-                <button class="btn-hide" onclick="confirmHideOrder('${o.orderId}','${escHtml(o.name)}')">🗑 隱藏</button>
+                <button class="btn-hide" data-hide-btn="${o.orderId}" onclick="confirmHideOrder('${o.orderId}','${escHtml(o.name)}')">🗑 刪除</button>
             </div>
         </div>`;
     }).join('');
@@ -1687,15 +1687,23 @@ function exitEditMode() {
 }
 
 // ── 隱藏訂單
-function confirmHideOrder(orderId,name) {
-    if (!confirm(`確認隱藏訂單 #${orderId}（${name}）？\n\n此操作不會永久刪除，\n可在 Google Sheet 中將 G 欄狀態改回「未付」復原。`)) return;
-    fetch(GAS_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({action:'hide',orderId,source:'POS'})
-    }).then(()=>{
-        allOrders=allOrders.filter(o=>String(o.orderId)!==String(orderId));
+// 【修61】隱藏(刪除)訂單：改走 Worker 並確認伺服器真的有寫入成功，失敗會明確提示
+async function confirmHideOrder(orderId,name) {
+    if (!confirm(`確定要刪除（隱藏）訂單 #${orderId}（${name}）嗎？\n\n・訂單會從列表消失，不計入剩餘份數與業績\n・訂單編號保留不重排\n・如需復原，可在 Google Sheet 把 G 欄狀態改回原本的狀態`)) return;
+    const btn = document.querySelector(`button[data-hide-btn="${orderId}"]`);
+    if (btn) { btn.disabled = true; btn.innerText = '處理中...'; }
+    try {
+        const r = await fetch(WORKER_API_URL + 'posHide=' + encodeURIComponent(orderId) + '&_=' + Date.now());
+        const d = await r.json();
+        if (!d.ok) throw new Error(d.message || '伺服器未回應成功');
+        allOrders = allOrders.filter(o=>String(o.orderId)!==String(orderId));
         doSearch();
-        alert(`訂單 #${orderId} 已隱藏。`);
-    }).catch(()=>alert('操作失敗，請稍後再試。'));
+        alert(`訂單 #${orderId} 已刪除（隱藏）。`);
+        loadStockStatus && loadStockStatus();
+    } catch (e) {
+        alert(`訂單 #${orderId} 刪除失敗，請稍後再試一次。\n${e.message}`);
+        if (btn) { btn.disabled = false; btn.innerText = '🗑 刪除'; }
+    }
 }
 
 // ══════════════════════════════════════════════════════════
