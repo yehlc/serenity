@@ -20,13 +20,10 @@
         .edit-banner span{font-weight:bold;}
         .edit-banner a{color:#1565c0;margin-left:12px;text-decoration:underline;cursor:pointer;font-size:.9em;float:right;}
 
-        /* 【修64】菜單改成自適應格狀排列：手機 1 欄、平板 2 欄、電腦 3 欄 */
-        .menu-container{padding:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:1280px;margin:0 auto;box-sizing:border-box;}
-        @media (min-width:720px){ .menu-container{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px;gap:14px;} }
-        @media (min-width:1180px){ .menu-container{grid-template-columns:repeat(3,minmax(0,1fr));} }
-        .menu-item{background:#fff;border-radius:12px;padding:15px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 6px rgba(0,0,0,.06);border:1px solid #f0e6e6;}
-        .menu-item-info{flex-grow:1;min-width:0;}
-        .menu-item-title{font-size:1.1em;font-weight:bold;color:#333;margin-bottom:2px;line-height:1.5;}
+        .menu-container{padding:10px;}
+        .menu-item{background:#fff;border-radius:10px;padding:15px;margin-bottom:12px;display:flex;align-items:center;box-shadow:0 2px 5px rgba(0,0,0,.05);}
+        .menu-item-info{flex-grow:1;}
+        .menu-item-title{font-size:1.1em;font-weight:bold;color:#333;margin-bottom:2px;}
         .menu-item-dm{font-size:.92em;color:#9a6a1f;font-weight:600;margin-bottom:4px;letter-spacing:.5px;}
         .cart-review-item-dm{font-size:.85em;color:#9a6a1f;font-weight:600;margin-top:2px;}
         .menu-item-price{color:#e91e63;font-weight:bold;font-size:1.1em;}
@@ -1048,7 +1045,7 @@ function startEdit(isEdit) {
 
 function showMenu() {
     document.getElementById('loading').style.display = 'none';
-    document.getElementById('menuList').style.display = '';   // 【修64】改由 CSS 決定(格狀排列)
+    document.getElementById('menuList').style.display = 'block';
     document.getElementById('noticeBanner').style.display = 'block';
     renderMenu();
     calcTotal();
