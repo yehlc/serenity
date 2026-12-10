@@ -20,10 +20,15 @@
         .edit-banner span{font-weight:bold;}
         .edit-banner a{color:#1565c0;margin-left:12px;text-decoration:underline;cursor:pointer;font-size:.9em;float:right;}
 
-        .menu-container{padding:10px;}
-        .menu-item{background:#fff;border-radius:10px;padding:15px;margin-bottom:12px;display:flex;align-items:center;box-shadow:0 2px 5px rgba(0,0,0,.05);}
-        .menu-item-info{flex-grow:1;}
-        .menu-item-title{font-size:1.1em;font-weight:bold;color:#333;margin-bottom:5px;}
+        /* 【修64】菜單改成自適應格狀排列：手機 1 欄、平板 2 欄、電腦 3 欄 */
+        .menu-container{padding:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:1280px;margin:0 auto;box-sizing:border-box;}
+        @media (min-width:720px){ .menu-container{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px;gap:14px;} }
+        @media (min-width:1180px){ .menu-container{grid-template-columns:repeat(3,minmax(0,1fr));} }
+        .menu-item{background:#fff;border-radius:12px;padding:15px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 6px rgba(0,0,0,.06);border:1px solid #f0e6e6;}
+        .menu-item-info{flex-grow:1;min-width:0;}
+        .menu-item-title{font-size:1.1em;font-weight:bold;color:#333;margin-bottom:2px;line-height:1.5;}
+        .menu-item-dm{font-size:.92em;color:#9a6a1f;font-weight:600;margin-bottom:4px;letter-spacing:.5px;}
+        .cart-review-item-dm{font-size:.85em;color:#9a6a1f;font-weight:600;margin-top:2px;}
         .menu-item-price{color:#e91e63;font-weight:bold;font-size:1.1em;}
         .qty-controls{display:flex;align-items:center;}
         .qty-btn{width:30px;height:30px;border:1px solid #ccc;background:#fff;border-radius:5px;font-size:1.2em;cursor:pointer;display:flex;align-items:center;justify-content:center;}
@@ -708,22 +713,23 @@ function checkGasDeployment() {
 const menuItems = [
     // 【修1】lactoOvo: true 表「奶蛋素」(其他預設純素)
     // 【修47】frozen: true 表「冷凍品」，菜單與確認頁會顯示 ❄️冷凍品 標籤
-    {name:"祥和拼盤",  price:800,  lactoOvo:true },  // 0
-    {name:"佛跳牆",    price:1380                 }, // 1
-    {name:"肉骨茶鍋",  price:1380                 }, // 2
-    {name:"酸白菜鍋",  price:860,  lactoOvo:true }, // 3
-    {name:"麻油鍋",    price:860,  lactoOvo:true }, // 4
-    {name:"紅燒獅子頭",price:640,  lactoOvo:true }, // 5
-    {name:"清蒸臭豆腐",price:640                  }, // 6 ← 有辣度選項
-    {name:"麻辣臭豆腐",price:600                  }, // 7
-    {name:"三杯猴頭菇",price:760                  }, // 8
-    {name:"宮保素雞丁",price:600,  lactoOvo:true }, // 9
-    {name:"糖醋素肉",  price:600,  lactoOvo:true }, // 10
-    {name:"素杏鮑牛腩煲",price:720, requiresDate:'2027-02-05'}, // 11  ← 限定除夕
-    {name:"酸白菜素牛肉",price:560, lactoOvo:true}, // 12
-    {name:"麻油素腰花",price:760                  }, // 13
-    {name:"蓉城口水雞",price:760,  lactoOvo:true }, // 14
-    {name:"祥和素油雞",price:640,  lactoOvo:true }, // 15
+    // 【修64】dm: 宣傳 DM 上的菜名，顯示在原菜名下方，方便顧客對照
+    {name:"祥和拼盤", dm:"五福玉臨門",  price:800,  lactoOvo:true },  // 0
+    {name:"佛跳牆", dm:"御品佛跳牆",    price:1380                 }, // 1
+    {name:"肉骨茶鍋", dm:"金玉滿堂鍋",  price:1380                 }, // 2
+    {name:"酸白菜鍋", dm:"吉祥如意鍋",  price:860,  lactoOvo:true }, // 3
+    {name:"麻油鍋", dm:"富貴滿門鍋",    price:860,  lactoOvo:true }, // 4
+    {name:"紅燒獅子頭", dm:"金獅獻祥瑞",price:640,  lactoOvo:true }, // 5
+    {name:"清蒸臭豆腐", dm:"天香蒸白玉",price:640                  }, // 6 ← 有辣度選項
+    {name:"麻辣臭豆腐", dm:"麻辣燒白玉",price:600                  }, // 7
+    {name:"三杯猴頭菇", dm:"水濂猴王菇",price:760                  }, // 8
+    {name:"宮保素雞丁", dm:"宮保鳳于飛",price:600,  lactoOvo:true }, // 9
+    {name:"糖醋素肉", dm:"蜜桃糖醋肉",  price:600,  lactoOvo:true }, // 10
+    {name:"素杏鮑牛腩煲", dm:"乾坤好彩頭",price:720, requiresDate:'2027-02-05'}, // 11  ← 限定除夕
+    {name:"酸白菜素牛肉", dm:"金牛運百寶",price:560, lactoOvo:true}, // 12
+    {name:"麻油素腰花", dm:"富貴耀滿門",price:760                  }, // 13
+    {name:"蓉城口水雞", dm:"鳳凰舞九天",price:760,  lactoOvo:true }, // 14
+    {name:"祥和素油雞", dm:"金雞鳴呈祥",price:640,  lactoOvo:true }, // 15
     {name:"松露油飯",  price:380, frozen:true }, // 16
     {name:"椒麻油飯",  price:300,  lactoOvo:true, frozen:true }, // 17
     {name:"鷹嘴豆油飯",price:300, frozen:true }, // 18 ← 【修42】新菜色(純素)，Sheet Z 欄
@@ -1042,7 +1048,7 @@ function startEdit(isEdit) {
 
 function showMenu() {
     document.getElementById('loading').style.display = 'none';
-    document.getElementById('menuList').style.display = 'block';
+    document.getElementById('menuList').style.display = '';   // 【修64】改由 CSS 決定(格狀排列)
     document.getElementById('noticeBanner').style.display = 'block';
     renderMenu();
     calcTotal();
@@ -1108,6 +1114,7 @@ function renderMenu() {
                     ${item.name}
                     ${veganTag}
                 </div>
+                ${item.dm ? `<div class="menu-item-dm">（${item.dm}）</div>` : ''}
                 <div class="menu-item-price">NT$ ${item.price}</div>
                 ${dateTag}
                 ${stockTag}
@@ -1781,6 +1788,7 @@ function showCartReview(payload, opts) {
                             <span class="cart-review-item-vegan ${veganClass}">${veganLabel}</span>
                             ${item.frozen ? '<span class="vegan-tag frozen">❄️冷凍品</span>' : ''}
                         </div>
+                        ${item.dm ? `<div class="cart-review-item-dm">（${item.dm}）</div>` : ''}
                         ${spiceNote}
                         <div class="cart-review-item-price">NT$ ${item.price} / 份 = NT$ ${subtotal}</div>
                     </div>
