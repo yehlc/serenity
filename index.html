@@ -114,6 +114,10 @@
         .staff-chip.sel{border-color:#2e7d32;background:#e8f5e9;color:#2e7d32;}
         .staff-req{color:#c62828;}
         .order-card-staff{font-size:.82em;color:#666;margin-top:3px;}
+        /* 【修66】門市贈品 */
+        .gift-btn{margin-top:6px;padding:6px 12px;border:1.5px dashed #c9a24a;border-radius:16px;background:#fffdf5;color:#8a6a1f;font-size:.85em;font-weight:bold;cursor:pointer;touch-action:manipulation;}
+        .gift-btn.on{border-style:solid;background:#e8b83e;color:#3b2a00;}
+        .gift-review{margin-top:8px;padding:10px 12px;border-radius:8px;background:#fff8e1;border:1px dashed #c9a24a;font-size:.95em;color:#6b4a1a;}
         /* 【修58】已開發票註記 */
         .btn-invoice{flex:1;padding:8px 4px;border:1.5px solid #6a1b9a;border-radius:6px;background:#fff;color:#6a1b9a;font-weight:bold;cursor:pointer;font-size:.88em;}
         .btn-invoice.on{background:#6a1b9a;color:#fff;}
@@ -751,7 +755,8 @@ const STATUS_COLOR = {
 };
 
 let total = 0;
-let qty   = new Array(menuItems.length).fill(0); // 長度現為 22（含松露蘿蔔糕）
+let qty   = new Array(menuItems.length).fill(0);
+let giftQty = new Array(menuItems.length).fill(0);   // 【修66】門市贈品(每項最多 1 份，不計費) // 長度現為 22（含松露蘿蔔糕）
 let lastOrder = null, action = 'new', posPayMode = 'none', editPayMode = 'none';
 
 // 【修14】庫存狀態:{菜名: 剩餘數量}，只有設了庫存上限的菜色才會出現在這裡，
@@ -1113,6 +1118,7 @@ function renderMenu() {
                 </div>
                 ${item.dm ? `<div class="menu-item-dm">（${item.dm}）</div>` : ''}
                 <div class="menu-item-price">NT$ ${item.price}</div>
+                ${isPosMode ? `<button type="button" class="gift-btn${giftQty[i] > 0 ? ' on' : ''}" onclick="toggleGift(${i})">${giftQty[i] > 0 ? '🎁 已加贈品 ✓（再按取消）' : '🎁 加為贈品'}</button>` : ''}
                 ${dateTag}
                 ${stockTag}
                 ${spiceHtml}
@@ -1214,7 +1220,7 @@ function refreshDateLock() {
 
 function calcTotal() {
     total = menuItems.reduce((s, item, i) => s + item.price * qty[i], 0);
-    document.getElementById('cartTotal').innerText = '合計: NT$ ' + total;
+    document.getElementById('cartTotal').innerText = '合計: NT$ ' + total + (isPosMode && giftCount() > 0 ? `（＋贈品 ${giftCount()} 項）` : '');
     const cartBar = document.getElementById('cartBar');
     if (isEditMode || !isPosMode) {
         cartBar.classList.toggle('disabled', total <= 0);
@@ -1246,7 +1252,8 @@ function selPay(mode) {
 
 function updatePosSummary() {
     const items = menuItems.map((item,i) => qty[i]>0 ? `${item.name} × ${qty[i]}` : null).filter(Boolean);
-    document.getElementById('summaryItems').innerHTML = items.join('<br>') || '（尚未選擇）';
+    const gifts = giftText();   // 【修66】
+    document.getElementById('summaryItems').innerHTML = (items.join('<br>') || '（尚未選擇）') + (gifts ? `<br>🎁 贈品（不計費）：${gifts}` : '');
     document.getElementById('summaryTotal').innerText = '總金額：NT$ ' + total;
     document.getElementById('posSummary').style.display = 'block';
 }
@@ -1331,6 +1338,7 @@ function submitPosOrder() {
         depositAmount: depAmt,
         spiceNote: spiceNote,
         staffName: staffName,
+        giftItems: giftText(),   // 【修66】贈品，不計入合計
         smsNotify: true
     }, { mode: 'pos' });
     // 【修12】訂單建立不會自動列印，要印單據請到「訂單管理」按「🖨️ 列印」。
@@ -1542,6 +1550,7 @@ function doEditOrder(order) {
     const spiceMatch = oldSpice.match(/清蒸臭豆腐[：:]\s*([^\n,，]+)/);
     stinkTofuSpice = spiceMatch ? spiceMatch[1].trim() : '不辣';
     qty = items.map(v=>parseInt(v)||0);
+    giftQty = giftQtyFromText(order.giftItem);   // 【修66】帶出原本的贈品
     renderMenu();
 
     document.getElementById('editBanner').style.display='block';
@@ -1668,6 +1677,7 @@ function submitEditOrder() {
         sendSms: true,
         editedFromPos: true,
         editorName: editorName,
+        giftItems: giftText(),   // 【修66】
         posEditMode: document.getElementById('editPaymentSection').style.display === 'block',
         posCollectedAmt: depAmt
     });
@@ -1794,6 +1804,10 @@ function showCartReview(payload, opts) {
             `);
         }
     });
+    // 【修66】門市贈品(不計費)
+    if (isPos && payload.giftItems) {
+        items.push(`<div class="gift-review">🎁 <b>贈品（不計入金額）：</b>${escHtml(payload.giftItems)}</div>`);
+    }
     list.innerHTML = items.join('');
     document.getElementById('cartReviewTotal').textContent = '合計: NT$ ' + total;
     document.getElementById('cartReviewModal').style.display = 'flex';
@@ -2017,7 +2031,21 @@ function handlePrintOrder(orderJson) {
         .catch(e => console.error('[print]', order.orderId, e));
 }
 
-function resetMenuState(){qty=new Array(menuItems.length).fill(0);renderMenu();calcTotal();}
+function resetMenuState(){qty=new Array(menuItems.length).fill(0);giftQty=new Array(menuItems.length).fill(0);renderMenu();calcTotal();}
+// 【修66】贈品文字(寫進 Sheet AR 欄)
+function giftText(){ return menuItems.map((m,i)=>giftQty[i]>0?m.name:null).filter(Boolean).join('、'); }
+function giftCount(){ return giftQty.filter(v=>v>0).length; }
+function toggleGift(i){ giftQty[i] = giftQty[i] > 0 ? 0 : 1; renderMenu(); calcTotal(); }
+// 【修66】把 Sheet 上的贈品文字還原成 giftQty(編輯訂單時用)
+function giftQtyFromText(text){
+    const arr = new Array(menuItems.length).fill(0);
+    String(text||'').split(/[、,，\n]+/).forEach(p=>{
+        const name = p.trim().replace(/\s*[×xX*＊]\s*\d+\s*份?$/,'').replace(/\/奶蛋素\s*$/,'').replace(/\s+/g,'');
+        const idx = menuItems.findIndex(m=>m.name===name);
+        if (idx >= 0) arr[idx] = 1;
+    });
+    return arr;
+}
 // 【修56】整筆清空：餐點數量 + 顧客資料 + 付款方式/訂金，避免下一位客人看到前一位的資料
 function resetPosForm(){
     posResumePending = false;
