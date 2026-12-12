@@ -106,7 +106,11 @@
         .order-card-name{font-weight:bold;font-size:1em;}
         .order-card-meta{font-size:.8em;color:#888;margin-top:3px;}
         .order-card-amount{font-size:.88em;color:#444;margin-top:5px;}
-        .order-card-actions{display:flex;gap:6px;margin-top:8px;}
+        .order-card-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
+        /* 【修67】另有外帶單 */
+        .btn-takeout{flex:1;padding:8px 4px;border:1.5px solid #e65100;border-radius:6px;background:#fff;color:#e65100;font-weight:bold;cursor:pointer;font-size:.88em;}
+        .btn-takeout.on{background:#e65100;color:#fff;}
+        .takeout-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:10px;background:#fff3e0;color:#e65100;border:1px solid #ffb74d;font-size:.8em;font-weight:bold;vertical-align:middle;}
         .btn-edit{flex:1;padding:8px;background:#1565c0;color:#fff;border:none;border-radius:6px;font-weight:bold;cursor:pointer;font-size:.88em;}
         /* 【修60】打單／修改同仁選擇 */
         .staff-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
@@ -863,7 +867,7 @@ function checkDateConstraints(selectedDate) {
 //  【修60】打單／修改同仁：點名字直接帶入，不用打字
 //   要增減同仁，只要改下面這一行的名單即可
 // ══════════════════════════════════════════════════════════
-const STAFF_NAMES = ['如', '萍', '蘭', '綺'];
+const STAFF_NAMES = ['如', '萍', '蘭', '綺', '鳳'];
 function setupStaffChips() {
     document.querySelectorAll('.staff-chips').forEach(box => {
         const input = document.getElementById(box.dataset.staffTarget);
@@ -1499,16 +1503,37 @@ function renderOrderList(orders) {
                 <span class="status-tag" style="color:${color};border:1px solid ${color};background:${color}1a;">${o.status}</span>
             </div>
             ${(o.creator || o.lastEdit) ? `<div class="order-card-staff">${o.creator ? '👤 打單：' + escHtml(o.creator) : ''}${o.creator && o.lastEdit ? '　' : ''}${o.lastEdit ? '✏️ 最近修改：' + escHtml(o.lastEdit.length > 60 ? o.lastEdit.slice(0, 60) + '…' : o.lastEdit) : ''}</div>` : ''}
-            <div class="order-card-amount">💰 總額：NT$ ${o.total}${paidInfo}${o.invoice ? `<span class="invoice-tag">🧾 ${escHtml(o.invoice)}</span>` : ''}</div>
+            <div class="order-card-amount">💰 總額：NT$ ${o.total}${paidInfo}${o.invoice ? `<span class="invoice-tag">🧾 ${escHtml(o.invoice)}</span>` : ''}${o.takeout ? `<span class="takeout-tag">🥡 另有外帶單</span>` : ''}</div>
             <div class="order-card-actions">
                 ${editBtn}
                 <button class="btn-pay" onclick='openPayStatusModal(${oJson})'>💰 付款</button>
                 <button class="btn-print" data-print-btn="${o.orderId}" onclick='handlePrintOrder(${JSON.stringify(o).replace(/'/g,"&#39;")})'>🖨️ 列印</button>
                 <button class="btn-invoice${o.invoice ? ' on' : ''}" data-invoice-btn="${o.orderId}" onclick="toggleInvoice('${o.orderId}')">${o.invoice ? '🧾 已開發票' : '🧾 開發票'}</button>
+                <button class="btn-takeout${o.takeout ? ' on' : ''}" data-takeout-btn="${o.orderId}" onclick="toggleTakeout('${o.orderId}')">${o.takeout ? '🥡 有外帶單 ✓' : '🥡 另有外帶單'}</button>
                 <button class="btn-hide" data-hide-btn="${o.orderId}" onclick="confirmHideOrder('${o.orderId}','${escHtml(o.name)}')">🗑 隱藏</button>
             </div>
         </div>`;
     }).join('');
+}
+
+// 【修67】切換「另有外帶單」提醒(不記錄餐點，只提醒；出單會印「注意: 另有外帶單」)
+async function toggleTakeout(orderId) {
+    const o = (allOrders || []).find(x => x.orderId === orderId);
+    if (!o) return;
+    const turnOn = !o.takeout;
+    if (!turnOn && !confirm('要取消訂單 ' + orderId + ' 的「另有外帶單」提醒嗎？')) return;
+    const btn = document.querySelector(`button[data-takeout-btn="${orderId}"]`);
+    if (btn) { btn.disabled = true; btn.innerText = '儲存中...'; }
+    try {
+        const r = await fetch(WORKER_API_URL + 'posTakeout=' + encodeURIComponent(orderId) + '&value=' + (turnOn ? 1 : 0) + '&_=' + Date.now());
+        const d = await r.json();
+        if (!d.ok) throw new Error(d.message || '儲存失敗');
+        o.takeout = !!d.takeout;
+        doSearch();
+    } catch (e) {
+        alert('外帶單提醒儲存失敗，請再試一次。\n' + e.message);
+        if (btn) { btn.disabled = false; btn.innerText = o.takeout ? '🥡 有外帶單 ✓' : '🥡 另有外帶單'; }
+    }
 }
 
 // 【修58】切換「已開發票」註記(只做紀錄，不列印)
